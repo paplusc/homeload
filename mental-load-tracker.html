@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>HomeLoad</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222d;
+    --border: #2e2e3e;
+    --text: #f0f0f8;
+    --muted: #7a7a9a;
+    --ok: #22d3a5;
+    --ok-bg: rgba(34,211,165,0.1);
+    --warn: #f5a623;
+    --warn-bg: rgba(245,166,35,0.12);
+    --urgent: #f0455a;
+    --urgent-bg: rgba(240,69,90,0.12);
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+  .nav { padding: 20px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+  .nav-logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--accent2); }
+  .nav-add { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: none; color: #fff; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .nav-add:active { transform: scale(.9); }
+
+  .score-card { margin: 20px 16px 0; padding: 22px 22px 18px; background: linear-gradient(135deg, #1a1730 0%, #1f1a38 100%); border-radius: var(--radius); border: 1px solid rgba(124,106,247,0.25); position: relative; overflow: hidden; }
+  .score-card::before { content:''; position:absolute; top:-40px; right:-40px; width:160px; height:160px; background:radial-gradient(circle,rgba(124,106,247,.18) 0%,transparent 70%); pointer-events:none; }
+  .score-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 6px; }
+  .score-row { display: flex; align-items: flex-end; gap: 12px; }
+  .score-num { font-size: 52px; font-weight: 800; line-height: 1; }
+  .score-pts { font-size: 14px; color: var(--muted); padding-bottom: 8px; }
+  .score-badge { margin-left: auto; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; align-self: center; }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge-urgent { background: var(--urgent-bg); color: var(--urgent); }
+  .score-bar-wrap { margin-top: 14px; }
+  .score-bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .score-markers { display: flex; justify-content: space-between; margin-top: 5px; }
+  .score-marker { font-size: 10px; color: var(--muted); }
+
+  .section { padding: 24px 16px 0; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 13px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .section-count { font-size: 12px; color: var(--muted); background: var(--surface2); padding: 2px 10px; border-radius: 20px; }
+
+  .bucket-list { display: flex; flex-direction: column; gap: 10px; }
+  .bucket-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px 18px; cursor: pointer; transition: transform .12s; position: relative; overflow: hidden; }
+  .bucket-card:active { transform: scale(.98); }
+  .bucket-card.s-warn { border-color: rgba(245,166,35,0.4); }
+  .bucket-card.s-urgent { border-color: rgba(240,69,90,0.5); animation: pulse-urgent 2.5s infinite; }
+  .bucket-card.s-ok { border-color: rgba(34,211,165,0.2); }
+  @keyframes pulse-urgent { 0%,100%{box-shadow:0 0 0 0 rgba(240,69,90,0)} 50%{box-shadow:0 0 0 6px rgba(240,69,90,.12)} }
+  .bucket-glow { position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
+  .glow-ok { background: var(--ok); }
+  .glow-warn { background: var(--warn); }
+  .glow-urgent { background: var(--urgent); }
+  .bucket-main { display: flex; align-items: center; gap: 12px; }
+  .bucket-emoji { font-size: 26px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--surface2); border-radius: 12px; flex-shrink: 0; }
+  .bucket-info { flex: 1; min-width: 0; }
+  .bucket-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bucket-meta { font-size: 13px; color: var(--muted); }
+  .bucket-status { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .status-days { font-size: 13px; font-weight: 700; }
+  .days-ok { color: var(--ok); } .days-warn { color: var(--warn); } .days-urgent { color: var(--urgent); }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .empty-sub { font-size: 14px; }
+
+  .bottom-bar { height: 72px; flex-shrink: 0; }
+  .tabs { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:rgba(15,15,19,.94); backdrop-filter:blur(16px); border-top:1px solid var(--border); display:flex; padding:0 16px; }
+  .tab-btn { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:12px 0; border:none; background:none; color:var(--muted); font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; cursor:pointer; transition:color .15s; font-family:inherit; }
+  .tab-btn.active { color: var(--accent2); }
+  .tab-icon { font-size: 20px; }
+
+  .modal-overlay { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.72); display:flex; align-items:flex-end; backdrop-filter:blur(4px); }
+  .modal { width:100%; max-width:430px; margin:0 auto; background:var(--surface); border-radius:var(--radius) var(--radius) 0 0; padding:8px 20px 40px; animation:slideUp .25s cubic-bezier(.4,0,.2,1); }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:12px auto 20px; }
+  .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+
+  .btn-done { width:100%; padding:16px; border-radius:var(--radius-sm); background:var(--ok); border:none; color:#0a1a14; font-size:16px; font-weight:800; cursor:pointer; transition:opacity .15s,transform .1s; margin-bottom:10px; font-family:inherit; }
+  .btn-done:active { opacity:.85; transform:scale(.98); }
+  .btn-done:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+  .btn-delete { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--urgent-bg); border:1px solid rgba(240,69,90,.3); color:var(--urgent); font-size:14px; font-weight:700; cursor:pointer; margin-bottom:10px; font-family:inherit; }
+  .btn-secondary { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; margin-bottom:10px; font-family:inherit; }
+
+  .interval-row { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+  .interval-label { font-size:13px; color:var(--muted); flex:1; }
+  .interval-ctrl { display:flex; align-items:center; gap:8px; }
+  .interval-btn { width:32px; height:32px; border-radius:8px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
+  .interval-val { font-size:18px; font-weight:800; min-width:28px; text-align:center; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; display:block; }
+  .form-input { width:100%; padding:13px 15px; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:15px; outline:none; transition:border-color .2s; font-family:inherit; }
+  .form-input:focus { border-color: var(--accent); }
+  .emoji-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  .emoji-opt { font-size:22px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:var(--surface2); border-radius:10px; cursor:pointer; border:2px solid transparent; transition:border-color .15s; user-select:none; }
+  .emoji-opt.selected { border-color: var(--accent); }
+
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+  .stat-num { font-size:32px; font-weight:800; margin-bottom:2px; }
+  .stat-desc { font-size:12px; color:var(--muted); }
+  .c-ok { color: var(--ok); } .c-warn { color: var(--warn); } .c-urgent { color: var(--urgent); } .c-accent { color: var(--accent2); }
+
+  .history-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .history-info { flex:1; }
+  .history-name { font-size:14px; font-weight:600; }
+  .history-time { font-size:12px; color:var(--muted); }
+
+  .scroll-area { flex:1; overflow-y:auto; padding-bottom:80px; }
+  .scroll-area::-webkit-scrollbar { display:none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="nav">
+    <div class="nav-logo">home<span>load</span></div>
+    <button class="nav-add" id="btn-add">+</button>
+  </div>
+
+  <div class="scroll-area">
+    <div id="tab-home">
+      <div class="score-card" id="score-card"></div>
+      <div class="section">
+        <div class="section-head">
+          <div class="section-title">Your Buckets</div>
+          <div class="section-count" id="bucket-count">0 tasks</div>
+        </div>
+        <div class="bucket-list" id="bucket-list"></div>
+      </div>
+    </div>
+
+    <div id="tab-stats" class="hidden">
+      <div class="section">
+        <div class="section-head"><div class="section-title">Overview</div></div>
+        <div class="stats-grid" id="stats-grid"></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div class="section-title">Score Breakdown</div></div>
+        <div class="score-card" id="score-card-stats"></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div class="section-title">Recent Activity</div></div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar"></div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-btn-home"><span class="tab-icon">🏠</span>Home</button>
+    <button class="tab-btn" id="tab-btn-stats"><span class="tab-icon">📊</span>Stats</button>
+  </div>
+</div>
+
+<!-- Bucket detail modal -->
+<div class="modal-overlay hidden" id="bucket-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <div class="interval-row">
+      <div class="interval-label">Reminder every</div>
+      <div class="interval-ctrl">
+        <button class="interval-btn" id="int-minus">−</button>
+        <div class="interval-val" id="modal-int">3</div>
+        <button class="interval-btn" id="int-plus">+</button>
+        <span style="font-size:13px;color:var(--muted);margin-left:4px">days</span>
+      </div>
+    </div>
+    <button class="btn-done" id="btn-mark-done">✅ Mark as Done</button>
+    <button class="btn-secondary" id="btn-close-detail">Close</button>
+    <button class="btn-delete" id="btn-delete">🗑 Delete Bucket</button>
+  </div>
+</div>
+
+<!-- Add bucket modal -->
+<div class="modal-overlay hidden" id="add-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Bucket</div>
+    <div style="margin-bottom:20px"></div>
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="new-name" placeholder="e.g. Laundry" maxlength="30" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Icon</label>
+      <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Repeat every</label>
+      <div class="interval-ctrl">
+        <button class="interval-btn" id="new-int-minus">−</button>
+        <div class="interval-val" id="new-int-val">3</div>
+        <button class="interval-btn" id="new-int-plus">+</button>
+        <span style="font-size:13px;color:var(--muted);margin-left:8px">days</span>
+      </div>
+    </div>
+    <button class="btn-done" id="btn-add-confirm" disabled>Add Bucket</button>
+    <button class="btn-secondary" id="btn-close-add">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'homeload_v3';
+  const HISTORY_KEY = 'homeload_hist_v3';
+  const EMOJIS = ['🧺','🍽️','🛒','🗑️','🧹','🪣','🧴','🛁','🧼','🪟','🌿','🐾','💊','🔧','📦','🍳','🧊','🚿','🛏️','🪴','🧽','🔑'];
+
+  let buckets = [], history = [], selectedId = null, newEmoji = '🧺', newInterval = 3, currentTab = 'home';
+
+  const DEFAULT = [
+    { id: 1, name: 'Laundry',   emoji: '🧺', interval: 4, lastDone: Date.now() - 3*86400000 },
+    { id: 2, name: 'Dishes',    emoji: '🍽️', interval: 1, lastDone: Date.now() - 1*86400000 },
+    { id: 3, name: 'Groceries', emoji: '🛒', interval: 5, lastDone: Date.now() - 6*86400000 },
+    { id: 4, name: 'Trash',     emoji: '🗑️', interval: 3, lastDone: Date.now() - 2*86400000 },
+    { id: 5, name: 'Vacuuming', emoji: '🧹', interval: 7, lastDone: Date.now() - 4*86400000 },
+  ];
+
+  function load() {
+    try { buckets = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT.map(b=>({...b})); } catch(e) { buckets = DEFAULT.map(b=>({...b})); }
+    try { history = JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch(e) { history = []; }
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(buckets));
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  }
+
+  function daysAgo(b) { return Math.floor((Date.now() - b.lastDone) / 86400000); }
+  function status(b) { const d = daysAgo(b); return d >= b.interval*1.33 ? 'urgent' : d >= b.interval*0.67 ? 'warn' : 'ok'; }
+  function statusIcon(b) { return {urgent:'🚨',warn:'⚠️',ok:'✅'}[status(b)]; }
+  function statusText(b) { return {urgent:'Urgent',warn:'Needs Attention',ok:'OK'}[status(b)]; }
+  function critThresh() { return Math.max(20, buckets.length * 10); }
+  function cautThresh() { return Math.round(critThresh() * 0.4); }
+  function totalScore() { return buckets.filter(b => status(b) === 'urgent').length * 10; }
+  function scoreInfo() {
+    const sc = totalScore(), ct = critThresh(), wt = cautThresh();
+    if (sc >= ct) return { label:'Critical', badge:'badge-urgent', color:'c-urgent', bar:'var(--urgent)' };
+    if (sc >= wt) return { label:'Caution',  badge:'badge-warn',   color:'c-warn',   bar:'var(--warn)' };
+    return               { label:'Clear',    badge:'badge-ok',     color:'c-ok',     bar:'var(--ok)' };
+  }
+  function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+  function renderScoreCard(el) {
+    const sc = totalScore(), ct = critThresh(), wt = cautThresh(), info = scoreInfo();
+    const pct = Math.min(100, ct > 0 ? sc/ct*100 : 0);
+    el.innerHTML = `
+      <div class="score-label">Mental Load Score</div>
+      <div class="score-row">
+        <div class="score-num ${info.color}">${sc}</div>
+        <div class="score-pts">pts</div>
+        <div class="score-badge ${info.badge}">${info.label}</div>
+      </div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%;background:${info.bar}"></div></div>
+        <div class="score-markers">
+          <span class="score-marker">0 Clear</span>
+          <span class="score-marker">${wt} Caution</span>
+          <span class="score-marker">${ct}+ Critical</span>
+        </div>
+      </div>`;
+  }
+
+  function renderBuckets() {
+    const list = document.getElementById('bucket-list');
+    document.getElementById('bucket-count').textContent = buckets.length + ' task' + (buckets.length !== 1 ? 's' : '');
+    const sorted = [...buckets].sort((a,b) => ({urgent:0,warn:1,ok:2}[status(a)] - {urgent:0,warn:1,ok:2}[status(b)]));
+    if (!sorted.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🪣</div><div class="empty-text">No buckets yet</div><div class="empty-sub">Tap + to add your first task</div></div>`;
+      return;
+    }
+    list.innerHTML = sorted.map(b => {
+      const s = status(b), d = daysAgo(b);
+      return `<div class="bucket-card s-${s}" data-id="${b.id}">
+        <div class="bucket-glow glow-${s}"></div>
+        <div class="bucket-main">
+          <div class="bucket-emoji">${b.emoji}</div>
+          <div class="bucket-info">
+            <div class="bucket-name">${b.name}</div>
+            <div class="bucket-meta">every ${b.interval}d · ${d === 0 ? 'done today' : 'last ' + d + 'd ago'}</div>
+          </div>
+          <div class="bucket-status">
+            <span>${statusIcon(b)}</span>
+            <span class="status-days days-${s}">${d}d</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('.bucket-card').forEach(card => {
+      card.addEventListener('click', () => openDetail(+card.dataset.id));
+    });
+  }
+
+  function renderStats() {
+    const ok = buckets.filter(b=>status(b)==='ok').length;
+    const wn = buckets.filter(b=>status(b)==='warn').length;
+    const ur = buckets.filter(b=>status(b)==='urgent').length;
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card"><div class="stat-num c-ok">${ok}</div><div class="stat-desc">✅ On track</div></div>
+      <div class="stat-card"><div class="stat-num c-warn">${wn}</div><div class="stat-desc">⚠️ Needs attention</div></div>
+      <div class="stat-card"><div class="stat-num c-urgent">${ur}</div><div class="stat-desc">🚨 Urgent</div></div>
+      <div class="stat-card"><div class="stat-num c-accent">${history.length}</div><div class="stat-desc">🎯 Total completions</div></div>`;
+    const sc2 = document.getElementById('score-card-stats');
+    renderScoreCard(sc2);
+    sc2.innerHTML += `<div style="margin-top:14px;font-size:13px;color:var(--muted);line-height:1.7">Each 🚨 urgent bucket adds +10 pts<br>Caution: ${cautThresh()}+ pts · Critical: ${critThresh()}+ pts</div>`;
+    const hl = document.getElementById('history-list');
+    const recent = [...history].reverse().slice(0,20);
+    hl.innerHTML = recent.length ? recent.map(h=>`
+      <div class="history-item">
+        <div style="font-size:20px">${h.emoji}</div>
+        <div class="history-info"><div class="history-name">${h.name}</div><div class="history-time">${fmtDate(h.ts)}</div></div>
+        <div>✅</div>
+      </div>`).join('') :
+      `<div class="empty-state" style="padding:24px 0"><div class="empty-icon">📋</div><div class="empty-text">No completions yet</div><div class="empty-sub">Mark a bucket done to track history</div></div>`;
+  }
+
+  function render() {
+    renderScoreCard(document.getElementById('score-card'));
+    renderBuckets();
+    if (currentTab === 'stats') renderStats();
+  }
+
+  // Tabs
+  document.getElementById('tab-btn-home').addEventListener('click', () => switchTab('home'));
+  document.getElementById('tab-btn-stats').addEventListener('click', () => switchTab('stats'));
+  function switchTab(t) {
+    currentTab = t;
+    document.getElementById('tab-home').classList.toggle('hidden', t !== 'home');
+    document.getElementById('tab-stats').classList.toggle('hidden', t !== 'stats');
+    document.getElementById('tab-btn-home').classList.toggle('active', t === 'home');
+    document.getElementById('tab-btn-stats').classList.toggle('active', t === 'stats');
+    render();
+  }
+
+  // Detail modal
+  function openDetail(id) {
+    selectedId = id;
+    const b = buckets.find(x => x.id === id); if (!b) return;
+    const d = daysAgo(b);
+    document.getElementById('modal-title').textContent = b.emoji + ' ' + b.name;
+    document.getElementById('modal-sub').textContent = 'Last done: ' + (d===0?'today':d+' days ago') + ' · ' + statusIcon(b) + ' ' + statusText(b);
+    document.getElementById('modal-int').textContent = b.interval;
+    document.getElementById('bucket-modal').classList.remove('hidden');
+  }
+  document.getElementById('bucket-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeDetail(); });
+  document.getElementById('btn-close-detail').addEventListener('click', closeDetail);
+  function closeDetail() { document.getElementById('bucket-modal').classList.add('hidden'); }
+
+  document.getElementById('int-minus').addEventListener('click', () => { adjustInterval(-1); });
+  document.getElementById('int-plus').addEventListener('click',  () => { adjustInterval(1); });
+  function adjustInterval(d) {
+    const b = buckets.find(x => x.id === selectedId); if (!b) return;
+    b.interval = Math.max(1, b.interval + d);
+    document.getElementById('modal-int').textContent = b.interval;
+    save(); render();
+  }
+
+  document.getElementById('btn-mark-done').addEventListener('click', () => {
+    const b = buckets.find(x => x.id === selectedId); if (!b) return;
+    history.push({ name: b.name, emoji: b.emoji, ts: Date.now() });
+    b.lastDone = Date.now();
+    save(); render(); closeDetail();
+  });
+
+  document.getElementById('btn-delete').addEventListener('click', () => {
+    buckets = buckets.filter(x => x.id !== selectedId);
+    save(); render(); closeDetail();
+  });
+
+  // Add modal
+  document.getElementById('btn-add').addEventListener('click', openAddModal);
+  document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
+  document.getElementById('add-modal').addEventListener('click', e => { if (e.target === e.currentTarget) document.getElementById('add-modal').classList.add('hidden'); });
+
+  function buildEmojiGrid() {
+    const grid = document.getElementById('emoji-grid');
+    grid.innerHTML = EMOJIS.map(e => `<div class="emoji-opt${e===newEmoji?' selected':''}" data-e="${e}">${e}</div>`).join('');
+    grid.querySelectorAll('.emoji-opt').forEach(el => {
+      el.addEventListener('click', () => {
+        newEmoji = el.dataset.e;
+        grid.querySelectorAll('.emoji-opt').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+      });
+    });
+  }
+
+  function openAddModal() {
+    newEmoji = '🧺'; newInterval = 3;
+    document.getElementById('new-name').value = '';
+    document.getElementById('new-int-val').textContent = 3;
+    document.getElementById('btn-add-confirm').disabled = true;
+    buildEmojiGrid();
+    document.getElementById('add-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('new-name').focus(), 100);
+  }
+
+  document.getElementById('new-name').addEventListener('input', () => {
+    document.getElementById('btn-add-confirm').disabled = !document.getElementById('new-name').value.trim();
+  });
+  document.getElementById('new-int-minus').addEventListener('click', () => { newInterval = Math.max(1, newInterval-1); document.getElementById('new-int-val').textContent = newInterval; });
+  document.getElementById('new-int-plus').addEventListener('click',  () => { newInterval++; document.getElementById('new-int-val').textContent = newInterval; });
+
+  document.getElementById('btn-add-confirm').addEventListener('click', () => {
+    const name = document.getElementById('new-name').value.trim(); if (!name) return;
+    buckets.push({ id: Date.now(), name, emoji: newEmoji, interval: newInterval, lastDone: Date.now() });
+    save(); render();
+    document.getElementById('add-modal').classList.add('hidden');
+  });
+
+  load(); render();
+})();
+</script>
+</body>
+</html>
