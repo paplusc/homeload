@@ -1,432 +1,353 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>HomeLoad</title>
-<style>
-  :root {
-    --bg: #0f0f13;
-    --surface: #18181f;
-    --surface2: #22222d;
-    --border: #2e2e3e;
-    --text: #f0f0f8;
-    --muted: #7a7a9a;
-    --ok: #22d3a5;
-    --ok-bg: rgba(34,211,165,0.1);
-    --warn: #f5a623;
-    --warn-bg: rgba(245,166,35,0.12);
-    --urgent: #f0455a;
-    --urgent-bg: rgba(240,69,90,0.12);
-    --accent: #7c6af7;
-    --accent2: #a78bfa;
-    --radius: 18px;
-    --radius-sm: 10px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
-
-  .nav { padding: 20px 20px 0; display: flex; justify-content: space-between; align-items: center; }
-  .nav-logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
-  .nav-logo span { color: var(--accent2); }
-  .nav-add { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: none; color: #fff; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
-  .nav-add:active { transform: scale(.9); }
-
-  .score-card { margin: 20px 16px 0; padding: 22px 22px 18px; background: linear-gradient(135deg, #1a1730 0%, #1f1a38 100%); border-radius: var(--radius); border: 1px solid rgba(124,106,247,0.25); position: relative; overflow: hidden; }
-  .score-card::before { content:''; position:absolute; top:-40px; right:-40px; width:160px; height:160px; background:radial-gradient(circle,rgba(124,106,247,.18) 0%,transparent 70%); pointer-events:none; }
-  .score-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 6px; }
-  .score-row { display: flex; align-items: flex-end; gap: 12px; }
-  .score-num { font-size: 52px; font-weight: 800; line-height: 1; }
-  .score-pts { font-size: 14px; color: var(--muted); padding-bottom: 8px; }
-  .score-badge { margin-left: auto; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; align-self: center; }
-  .badge-ok { background: var(--ok-bg); color: var(--ok); }
-  .badge-warn { background: var(--warn-bg); color: var(--warn); }
-  .badge-urgent { background: var(--urgent-bg); color: var(--urgent); }
-  .score-bar-wrap { margin-top: 14px; }
-  .score-bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-  .score-bar-fill { height: 100%; border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
-  .score-markers { display: flex; justify-content: space-between; margin-top: 5px; }
-  .score-marker { font-size: 10px; color: var(--muted); }
-
-  .section { padding: 24px 16px 0; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .section-title { font-size: 13px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
-  .section-count { font-size: 12px; color: var(--muted); background: var(--surface2); padding: 2px 10px; border-radius: 20px; }
-
-  .bucket-list { display: flex; flex-direction: column; gap: 10px; }
-  .bucket-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px 18px; cursor: pointer; transition: transform .12s; position: relative; overflow: hidden; }
-  .bucket-card:active { transform: scale(.98); }
-  .bucket-card.s-warn { border-color: rgba(245,166,35,0.4); }
-  .bucket-card.s-urgent { border-color: rgba(240,69,90,0.5); animation: pulse-urgent 2.5s infinite; }
-  .bucket-card.s-ok { border-color: rgba(34,211,165,0.2); }
-  @keyframes pulse-urgent { 0%,100%{box-shadow:0 0 0 0 rgba(240,69,90,0)} 50%{box-shadow:0 0 0 6px rgba(240,69,90,.12)} }
-  .bucket-glow { position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
-  .glow-ok { background: var(--ok); }
-  .glow-warn { background: var(--warn); }
-  .glow-urgent { background: var(--urgent); }
-  .bucket-main { display: flex; align-items: center; gap: 12px; }
-  .bucket-emoji { font-size: 26px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--surface2); border-radius: 12px; flex-shrink: 0; }
-  .bucket-info { flex: 1; min-width: 0; }
-  .bucket-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bucket-meta { font-size: 13px; color: var(--muted); }
-  .bucket-status { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .status-days { font-size: 13px; font-weight: 700; }
-  .days-ok { color: var(--ok); } .days-warn { color: var(--warn); } .days-urgent { color: var(--urgent); }
-
-  .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
-  .empty-icon { font-size: 48px; margin-bottom: 12px; }
-  .empty-text { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
-  .empty-sub { font-size: 14px; }
-
-  .bottom-bar { height: 72px; flex-shrink: 0; }
-  .tabs { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:rgba(15,15,19,.94); backdrop-filter:blur(16px); border-top:1px solid var(--border); display:flex; padding:0 16px; }
-  .tab-btn { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:12px 0; border:none; background:none; color:var(--muted); font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; cursor:pointer; transition:color .15s; font-family:inherit; }
-  .tab-btn.active { color: var(--accent2); }
-  .tab-icon { font-size: 20px; }
-
-  .modal-overlay { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.72); display:flex; align-items:flex-end; backdrop-filter:blur(4px); }
-  .modal { width:100%; max-width:430px; margin:0 auto; background:var(--surface); border-radius:var(--radius) var(--radius) 0 0; padding:8px 20px 40px; animation:slideUp .25s cubic-bezier(.4,0,.2,1); }
-  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
-  .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:12px auto 20px; }
-  .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-  .modal-sub { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
-
-  .btn-done { width:100%; padding:16px; border-radius:var(--radius-sm); background:var(--ok); border:none; color:#0a1a14; font-size:16px; font-weight:800; cursor:pointer; transition:opacity .15s,transform .1s; margin-bottom:10px; font-family:inherit; }
-  .btn-done:active { opacity:.85; transform:scale(.98); }
-  .btn-done:disabled { opacity:.4; cursor:not-allowed; transform:none; }
-  .btn-delete { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--urgent-bg); border:1px solid rgba(240,69,90,.3); color:var(--urgent); font-size:14px; font-weight:700; cursor:pointer; margin-bottom:10px; font-family:inherit; }
-  .btn-secondary { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; margin-bottom:10px; font-family:inherit; }
-
-  .interval-row { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
-  .interval-label { font-size:13px; color:var(--muted); flex:1; }
-  .interval-ctrl { display:flex; align-items:center; gap:8px; }
-  .interval-btn { width:32px; height:32px; border-radius:8px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
-  .interval-val { font-size:18px; font-weight:800; min-width:28px; text-align:center; }
-
-  .form-group { margin-bottom: 16px; }
-  .form-label { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; display:block; }
-  .form-input { width:100%; padding:13px 15px; border-radius:var(--radius-sm); background:var(--surface2); border:1px solid var(--border); color:var(--text); font-size:15px; outline:none; transition:border-color .2s; font-family:inherit; }
-  .form-input:focus { border-color: var(--accent); }
-  .emoji-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
-  .emoji-opt { font-size:22px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:var(--surface2); border-radius:10px; cursor:pointer; border:2px solid transparent; transition:border-color .15s; user-select:none; }
-  .emoji-opt.selected { border-color: var(--accent); }
-
-  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
-  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
-  .stat-num { font-size:32px; font-weight:800; margin-bottom:2px; }
-  .stat-desc { font-size:12px; color:var(--muted); }
-  .c-ok { color: var(--ok); } .c-warn { color: var(--warn); } .c-urgent { color: var(--urgent); } .c-accent { color: var(--accent2); }
-
-  .history-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
-  .history-info { flex:1; }
-  .history-name { font-size:14px; font-weight:600; }
-  .history-time { font-size:12px; color:var(--muted); }
-
-  .scroll-area { flex:1; overflow-y:auto; padding-bottom:80px; }
-  .scroll-area::-webkit-scrollbar { display:none; }
-  .hidden { display: none !important; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triominos 2-Player Score Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        /* Tap highlights for mobile usability */
+        button {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
 </head>
-<body>
-<div id="app">
-  <div class="nav">
-    <div class="nav-logo">home<span>load</span></div>
-    <button class="nav-add" id="btn-add">+</button>
-  </div>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between p-4 sm:p-6">
 
-  <div class="scroll-area">
-    <div id="tab-home">
-      <div class="score-card" id="score-card"></div>
-      <div class="section">
-        <div class="section-head">
-          <div class="section-title">Your Buckets</div>
-          <div class="section-count" id="bucket-count">0 tasks</div>
+    <!-- Header Section -->
+    <header class="max-w-md mx-auto w-full flex justify-between items-center py-2 mb-4 border-b border-slate-800">
+        <div class="flex items-center space-x-2">
+            <!-- Triominos style logo icon -->
+            <div class="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg">
+                ▲
+            </div>
+            <h1 class="text-xl font-bold tracking-tight text-amber-400">Triominos Tracker</h1>
         </div>
-        <div class="bucket-list" id="bucket-list"></div>
-      </div>
-    </div>
+        <button id="resetBtn" onclick="confirmReset()" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 font-semibold">
+            <i class="fa-solid fa-rotate-right"></i> Reset Game
+        </button>
+    </header>
 
-    <div id="tab-stats" class="hidden">
-      <div class="section">
-        <div class="section-head"><div class="section-title">Overview</div></div>
-        <div class="stats-grid" id="stats-grid"></div>
-      </div>
-      <div class="section">
-        <div class="section-head"><div class="section-title">Score Breakdown</div></div>
-        <div class="score-card" id="score-card-stats"></div>
-      </div>
-      <div class="section">
-        <div class="section-head"><div class="section-title">Recent Activity</div></div>
-        <div id="history-list"></div>
-      </div>
-    </div>
-  </div>
+    <!-- Main Content Grid -->
+    <main class="max-w-md mx-auto w-full space-y-6 flex-grow">
 
-  <div class="bottom-bar"></div>
-  <div class="tabs">
-    <button class="tab-btn active" id="tab-btn-home"><span class="tab-icon">🏠</span>Home</button>
-    <button class="tab-btn" id="tab-btn-stats"><span class="tab-icon">📊</span>Stats</button>
-  </div>
-</div>
-
-<!-- Bucket detail modal -->
-<div class="modal-overlay hidden" id="bucket-modal">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <div class="modal-title" id="modal-title"></div>
-    <div class="modal-sub" id="modal-sub"></div>
-    <div class="interval-row">
-      <div class="interval-label">Reminder every</div>
-      <div class="interval-ctrl">
-        <button class="interval-btn" id="int-minus">−</button>
-        <div class="interval-val" id="modal-int">3</div>
-        <button class="interval-btn" id="int-plus">+</button>
-        <span style="font-size:13px;color:var(--muted);margin-left:4px">days</span>
-      </div>
-    </div>
-    <button class="btn-done" id="btn-mark-done">✅ Mark as Done</button>
-    <button class="btn-secondary" id="btn-close-detail">Close</button>
-    <button class="btn-delete" id="btn-delete">🗑 Delete Bucket</button>
-  </div>
-</div>
-
-<!-- Add bucket modal -->
-<div class="modal-overlay hidden" id="add-modal">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <div class="modal-title">New Bucket</div>
-    <div style="margin-bottom:20px"></div>
-    <div class="form-group">
-      <label class="form-label">Name</label>
-      <input class="form-input" id="new-name" placeholder="e.g. Laundry" maxlength="30" />
-    </div>
-    <div class="form-group">
-      <label class="form-label">Icon</label>
-      <div class="emoji-grid" id="emoji-grid"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Repeat every</label>
-      <div class="interval-ctrl">
-        <button class="interval-btn" id="new-int-minus">−</button>
-        <div class="interval-val" id="new-int-val">3</div>
-        <button class="interval-btn" id="new-int-plus">+</button>
-        <span style="font-size:13px;color:var(--muted);margin-left:8px">days</span>
-      </div>
-    </div>
-    <button class="btn-done" id="btn-add-confirm" disabled>Add Bucket</button>
-    <button class="btn-secondary" id="btn-close-add">Cancel</button>
-  </div>
-</div>
-
-<script>
-(function() {
-  const STORAGE_KEY = 'homeload_v3';
-  const HISTORY_KEY = 'homeload_hist_v3';
-  const EMOJIS = ['🧺','🍽️','🛒','🗑️','🧹','🪣','🧴','🛁','🧼','🪟','🌿','🐾','💊','🔧','📦','🍳','🧊','🚿','🛏️','🪴','🧽','🔑'];
-
-  let buckets = [], history = [], selectedId = null, newEmoji = '🧺', newInterval = 3, currentTab = 'home';
-
-  const DEFAULT = [
-    { id: 1, name: 'Laundry',   emoji: '🧺', interval: 4, lastDone: Date.now() - 3*86400000 },
-    { id: 2, name: 'Dishes',    emoji: '🍽️', interval: 1, lastDone: Date.now() - 1*86400000 },
-    { id: 3, name: 'Groceries', emoji: '🛒', interval: 5, lastDone: Date.now() - 6*86400000 },
-    { id: 4, name: 'Trash',     emoji: '🗑️', interval: 3, lastDone: Date.now() - 2*86400000 },
-    { id: 5, name: 'Vacuuming', emoji: '🧹', interval: 7, lastDone: Date.now() - 4*86400000 },
-  ];
-
-  function load() {
-    try { buckets = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT.map(b=>({...b})); } catch(e) { buckets = DEFAULT.map(b=>({...b})); }
-    try { history = JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch(e) { history = []; }
-  }
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(buckets));
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  }
-
-  function daysAgo(b) { return Math.floor((Date.now() - b.lastDone) / 86400000); }
-  function status(b) { const d = daysAgo(b); return d >= b.interval*1.33 ? 'urgent' : d >= b.interval*0.67 ? 'warn' : 'ok'; }
-  function statusIcon(b) { return {urgent:'🚨',warn:'⚠️',ok:'✅'}[status(b)]; }
-  function statusText(b) { return {urgent:'Urgent',warn:'Needs Attention',ok:'OK'}[status(b)]; }
-  function critThresh() { return Math.max(20, buckets.length * 10); }
-  function cautThresh() { return Math.round(critThresh() * 0.4); }
-  function totalScore() { return buckets.filter(b => status(b) === 'urgent').length * 10; }
-  function scoreInfo() {
-    const sc = totalScore(), ct = critThresh(), wt = cautThresh();
-    if (sc >= ct) return { label:'Critical', badge:'badge-urgent', color:'c-urgent', bar:'var(--urgent)' };
-    if (sc >= wt) return { label:'Caution',  badge:'badge-warn',   color:'c-warn',   bar:'var(--warn)' };
-    return               { label:'Clear',    badge:'badge-ok',     color:'c-ok',     bar:'var(--ok)' };
-  }
-  function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
-
-  function renderScoreCard(el) {
-    const sc = totalScore(), ct = critThresh(), wt = cautThresh(), info = scoreInfo();
-    const pct = Math.min(100, ct > 0 ? sc/ct*100 : 0);
-    el.innerHTML = `
-      <div class="score-label">Mental Load Score</div>
-      <div class="score-row">
-        <div class="score-num ${info.color}">${sc}</div>
-        <div class="score-pts">pts</div>
-        <div class="score-badge ${info.badge}">${info.label}</div>
-      </div>
-      <div class="score-bar-wrap">
-        <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%;background:${info.bar}"></div></div>
-        <div class="score-markers">
-          <span class="score-marker">0 Clear</span>
-          <span class="score-marker">${wt} Caution</span>
-          <span class="score-marker">${ct}+ Critical</span>
+        <!-- Active Player Indicator -->
+        <div class="bg-slate-800/80 backdrop-blur rounded-xl p-3 border border-slate-700/50 flex justify-between items-center">
+            <span class="text-xs uppercase font-bold tracking-wider text-slate-400">Current Turn</span>
+            <div class="flex items-center gap-2">
+                <span id="turnIndicator" class="font-bold text-amber-400">Player 1</span>
+                <button onclick="toggleTurn()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-slate-300 transition-colors">
+                    Pass Turn <i class="fa-solid fa-arrows-rotate ml-1 text-slate-400"></i>
+                </button>
+            </div>
         </div>
-      </div>`;
-  }
 
-  function renderBuckets() {
-    const list = document.getElementById('bucket-list');
-    document.getElementById('bucket-count').textContent = buckets.length + ' task' + (buckets.length !== 1 ? 's' : '');
-    const sorted = [...buckets].sort((a,b) => ({urgent:0,warn:1,ok:2}[status(a)] - {urgent:0,warn:1,ok:2}[status(b)]));
-    if (!sorted.length) {
-      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🪣</div><div class="empty-text">No buckets yet</div><div class="empty-sub">Tap + to add your first task</div></div>`;
-      return;
-    }
-    list.innerHTML = sorted.map(b => {
-      const s = status(b), d = daysAgo(b);
-      return `<div class="bucket-card s-${s}" data-id="${b.id}">
-        <div class="bucket-glow glow-${s}"></div>
-        <div class="bucket-main">
-          <div class="bucket-emoji">${b.emoji}</div>
-          <div class="bucket-info">
-            <div class="bucket-name">${b.name}</div>
-            <div class="bucket-meta">every ${b.interval}d · ${d === 0 ? 'done today' : 'last ' + d + 'd ago'}</div>
-          </div>
-          <div class="bucket-status">
-            <span>${statusIcon(b)}</span>
-            <span class="status-days days-${s}">${d}d</span>
-          </div>
+        <!-- Player Scores Card Grid -->
+        <div class="grid grid-cols-2 gap-4">
+            
+            <!-- Player 1 Card -->
+            <div id="p1Card" onclick="setActivePlayer(1)" class="relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-amber-500 ring-2 ring-amber-500/20">
+                <div class="flex flex-col items-center">
+                    <div class="flex items-center justify-center gap-1 mb-1">
+                        <input type="text" id="p1Name" value="Player 1" onchange="updatePlayerName(1, this.value)" onclick="event.stopPropagation()" class="bg-transparent text-center font-bold text-slate-200 hover:bg-slate-700/50 rounded px-1 py-0.5 text-sm w-24 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                        <i class="fa-solid fa-pen text-[10px] text-slate-500"></i>
+                    </div>
+                    <div id="p1Score" class="text-4xl font-extrabold text-amber-400 my-2">0</div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Points</span>
+                </div>
+            </div>
+
+            <!-- Player 2 Card -->
+            <div id="p2Card" onclick="setActivePlayer(2)" class="relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-slate-700 opacity-70">
+                <div class="flex flex-col items-center">
+                    <div class="flex items-center justify-center gap-1 mb-1">
+                        <input type="text" id="p2Name" value="Player 2" onchange="updatePlayerName(2, this.value)" onclick="event.stopPropagation()" class="bg-transparent text-center font-bold text-slate-200 hover:bg-slate-700/50 rounded px-1 py-0.5 text-sm w-24 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                        <i class="fa-solid fa-pen text-[10px] text-slate-500"></i>
+                    </div>
+                    <div id="p2Score" class="text-4xl font-extrabold text-amber-400 my-2">0</div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Points</span>
+                </div>
+            </div>
         </div>
-      </div>`;
-    }).join('');
-    list.querySelectorAll('.bucket-card').forEach(card => {
-      card.addEventListener('click', () => openDetail(+card.dataset.id));
-    });
-  }
 
-  function renderStats() {
-    const ok = buckets.filter(b=>status(b)==='ok').length;
-    const wn = buckets.filter(b=>status(b)==='warn').length;
-    const ur = buckets.filter(b=>status(b)==='urgent').length;
-    document.getElementById('stats-grid').innerHTML = `
-      <div class="stat-card"><div class="stat-num c-ok">${ok}</div><div class="stat-desc">✅ On track</div></div>
-      <div class="stat-card"><div class="stat-num c-warn">${wn}</div><div class="stat-desc">⚠️ Needs attention</div></div>
-      <div class="stat-card"><div class="stat-num c-urgent">${ur}</div><div class="stat-desc">🚨 Urgent</div></div>
-      <div class="stat-card"><div class="stat-num c-accent">${history.length}</div><div class="stat-desc">🎯 Total completions</div></div>`;
-    const sc2 = document.getElementById('score-card-stats');
-    renderScoreCard(sc2);
-    sc2.innerHTML += `<div style="margin-top:14px;font-size:13px;color:var(--muted);line-height:1.7">Each 🚨 urgent bucket adds +10 pts<br>Caution: ${cautThresh()}+ pts · Critical: ${critThresh()}+ pts</div>`;
-    const hl = document.getElementById('history-list');
-    const recent = [...history].reverse().slice(0,20);
-    hl.innerHTML = recent.length ? recent.map(h=>`
-      <div class="history-item">
-        <div style="font-size:20px">${h.emoji}</div>
-        <div class="history-info"><div class="history-name">${h.name}</div><div class="history-time">${fmtDate(h.ts)}</div></div>
-        <div>✅</div>
-      </div>`).join('') :
-      `<div class="empty-state" style="padding:24px 0"><div class="empty-icon">📋</div><div class="empty-text">No completions yet</div><div class="empty-sub">Mark a bucket done to track history</div></div>`;
-  }
+        <!-- Quick Score Action Controls -->
+        <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700 shadow-xl space-y-3">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Add/Deduct Points</span>
+                <span id="activePlayerLabel" class="text-xs font-bold text-amber-400">Target: Player 1</span>
+            </div>
+            
+            <div class="grid grid-cols-5 gap-2">
+                <!-- +1 Button -->
+                <button onclick="addPoints(1)" class="h-12 rounded-xl bg-slate-700 hover:bg-emerald-600 active:bg-emerald-700 text-emerald-400 hover:text-white font-bold text-lg border border-emerald-500/30 transition-all flex items-center justify-center shadow-lg active:scale-95">
+                    +1
+                </button>
 
-  function render() {
-    renderScoreCard(document.getElementById('score-card'));
-    renderBuckets();
-    if (currentTab === 'stats') renderStats();
-  }
+                <!-- +2 Button -->
+                <button onclick="addPoints(2)" class="h-12 rounded-xl bg-slate-700 hover:bg-emerald-600 active:bg-emerald-700 text-emerald-400 hover:text-white font-bold text-lg border border-emerald-500/30 transition-all flex items-center justify-center shadow-lg active:scale-95">
+                    +2
+                </button>
 
-  // Tabs
-  document.getElementById('tab-btn-home').addEventListener('click', () => switchTab('home'));
-  document.getElementById('tab-btn-stats').addEventListener('click', () => switchTab('stats'));
-  function switchTab(t) {
-    currentTab = t;
-    document.getElementById('tab-home').classList.toggle('hidden', t !== 'home');
-    document.getElementById('tab-stats').classList.toggle('hidden', t !== 'stats');
-    document.getElementById('tab-btn-home').classList.toggle('active', t === 'home');
-    document.getElementById('tab-btn-stats').classList.toggle('active', t === 'stats');
-    render();
-  }
+                <!-- +5 Button -->
+                <button onclick="addPoints(5)" class="h-12 rounded-xl bg-slate-700 hover:bg-emerald-600 active:bg-emerald-700 text-emerald-400 hover:text-white font-bold text-lg border border-emerald-500/30 transition-all flex items-center justify-center shadow-lg active:scale-95">
+                    +5
+                </button>
 
-  // Detail modal
-  function openDetail(id) {
-    selectedId = id;
-    const b = buckets.find(x => x.id === id); if (!b) return;
-    const d = daysAgo(b);
-    document.getElementById('modal-title').textContent = b.emoji + ' ' + b.name;
-    document.getElementById('modal-sub').textContent = 'Last done: ' + (d===0?'today':d+' days ago') + ' · ' + statusIcon(b) + ' ' + statusText(b);
-    document.getElementById('modal-int').textContent = b.interval;
-    document.getElementById('bucket-modal').classList.remove('hidden');
-  }
-  document.getElementById('bucket-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeDetail(); });
-  document.getElementById('btn-close-detail').addEventListener('click', closeDetail);
-  function closeDetail() { document.getElementById('bucket-modal').classList.add('hidden'); }
+                <!-- +10 Button -->
+                <button onclick="addPoints(10)" class="h-12 rounded-xl bg-slate-700 hover:bg-emerald-600 active:bg-emerald-700 text-emerald-400 hover:text-white font-bold text-lg border border-emerald-500/30 transition-all flex items-center justify-center shadow-lg active:scale-95">
+                    +10
+                </button>
 
-  document.getElementById('int-minus').addEventListener('click', () => { adjustInterval(-1); });
-  document.getElementById('int-plus').addEventListener('click',  () => { adjustInterval(1); });
-  function adjustInterval(d) {
-    const b = buckets.find(x => x.id === selectedId); if (!b) return;
-    b.interval = Math.max(1, b.interval + d);
-    document.getElementById('modal-int').textContent = b.interval;
-    save(); render();
-  }
+                <!-- -5 Button -->
+                <button onclick="addPoints(-5)" class="h-12 rounded-xl bg-slate-700 hover:bg-rose-600 active:bg-rose-700 text-rose-400 hover:text-white font-bold text-lg border border-rose-500/30 transition-all flex items-center justify-center shadow-lg active:scale-95">
+                    -5
+                </button>
+            </div>
+            
+            <!-- Custom Input Row -->
+            <div class="pt-2 flex gap-2">
+                <input type="number" id="customInput" placeholder="Custom value" class="bg-slate-900 border border-slate-700 text-slate-100 rounded-xl px-3 py-2 text-sm w-full focus:outline-none focus:border-amber-500">
+                <button onclick="addCustomPoints()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm transition-colors shrink-0">
+                    Add
+                </button>
+            </div>
+        </div>
 
-  document.getElementById('btn-mark-done').addEventListener('click', () => {
-    const b = buckets.find(x => x.id === selectedId); if (!b) return;
-    history.push({ name: b.name, emoji: b.emoji, ts: Date.now() });
-    b.lastDone = Date.now();
-    save(); render(); closeDetail();
-  });
+        <!-- Move History Section -->
+        <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700 shadow-xl">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Move History</h2>
+                <button onclick="undoLastMove()" id="undoBtn" class="text-xs text-slate-400 hover:text-amber-400 transition-colors disabled:opacity-40 disabled:hover:text-slate-400" disabled>
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Undo Last
+                </button>
+            </div>
+            
+            <div id="historyList" class="space-y-2 max-h-40 overflow-y-auto pr-1 text-sm font-medium text-slate-300">
+                <!-- History logs dynamically inserted here -->
+                <div class="text-center text-slate-500 text-xs py-4">No points logged yet</div>
+            </div>
+        </div>
+    </main>
 
-  document.getElementById('btn-delete').addEventListener('click', () => {
-    buckets = buckets.filter(x => x.id !== selectedId);
-    save(); render(); closeDetail();
-  });
+    <!-- Custom Modal for Confirmation -->
+    <div id="modalOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
+            <i class="fa-solid fa-triangle-exclamation text-3xl text-amber-400"></i>
+            <h3 class="font-bold text-slate-100 text-lg">Reset Scoreboard?</h3>
+            <p class="text-xs text-slate-400">This will clear all accumulated scores and match history completely.</p>
+            <div class="flex gap-2">
+                <button onclick="closeModal()" class="w-1/2 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl font-semibold text-sm transition-colors">
+                    Cancel
+                </button>
+                <button onclick="executeReset()" class="w-1/2 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-semibold text-sm transition-colors">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </div>
 
-  // Add modal
-  document.getElementById('btn-add').addEventListener('click', openAddModal);
-  document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('add-modal').classList.add('hidden'));
-  document.getElementById('add-modal').addEventListener('click', e => { if (e.target === e.currentTarget) document.getElementById('add-modal').classList.add('hidden'); });
+    <!-- Footer -->
+    <footer class="text-center text-[10px] text-slate-500 py-2 mt-4">
+        Triominos Score Tracker • Saves automatically
+    </footer>
 
-  function buildEmojiGrid() {
-    const grid = document.getElementById('emoji-grid');
-    grid.innerHTML = EMOJIS.map(e => `<div class="emoji-opt${e===newEmoji?' selected':''}" data-e="${e}">${e}</div>`).join('');
-    grid.querySelectorAll('.emoji-opt').forEach(el => {
-      el.addEventListener('click', () => {
-        newEmoji = el.dataset.e;
-        grid.querySelectorAll('.emoji-opt').forEach(x => x.classList.remove('selected'));
-        el.classList.add('selected');
-      });
-    });
-  }
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Game State Structure
+        let state = {
+            activePlayer: 1,
+            players: {
+                1: { name: 'Player 1', score: 0 },
+                2: { name: 'Player 2', score: 0 }
+            },
+            history: [] // Holds items like { player: 1, amount: 5, timestamp: '' }
+        };
 
-  function openAddModal() {
-    newEmoji = '🧺'; newInterval = 3;
-    document.getElementById('new-name').value = '';
-    document.getElementById('new-int-val').textContent = 3;
-    document.getElementById('btn-add-confirm').disabled = true;
-    buildEmojiGrid();
-    document.getElementById('add-modal').classList.remove('hidden');
-    setTimeout(() => document.getElementById('new-name').focus(), 100);
-  }
+        const STORAGE_KEY = 'triominos_tracker_state_v1';
 
-  document.getElementById('new-name').addEventListener('input', () => {
-    document.getElementById('btn-add-confirm').disabled = !document.getElementById('new-name').value.trim();
-  });
-  document.getElementById('new-int-minus').addEventListener('click', () => { newInterval = Math.max(1, newInterval-1); document.getElementById('new-int-val').textContent = newInterval; });
-  document.getElementById('new-int-plus').addEventListener('click',  () => { newInterval++; document.getElementById('new-int-val').textContent = newInterval; });
+        // Load State from LocalStorage on Initialization
+        window.onload = function() {
+            loadState();
+            render();
+        };
 
-  document.getElementById('btn-add-confirm').addEventListener('click', () => {
-    const name = document.getElementById('new-name').value.trim(); if (!name) return;
-    buckets.push({ id: Date.now(), name, emoji: newEmoji, interval: newInterval, lastDone: Date.now() });
-    save(); render();
-    document.getElementById('add-modal').classList.add('hidden');
-  });
+        // Save State to LocalStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Unable to save game state to localStorage.", e);
+            }
+        }
 
-  load(); render();
-})();
-</script>
+        // Retrieve saved state
+        function loadState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    state = JSON.parse(saved);
+                } catch (e) {
+                    console.error("Error parsing saved state", e);
+                }
+            }
+        }
+
+        // Set Active Player
+        function setActivePlayer(playerNum) {
+            state.activePlayer = playerNum;
+            saveState();
+            render();
+        }
+
+        // Switch turn to other player
+        function toggleTurn() {
+            state.activePlayer = state.activePlayer === 1 ? 2 : 1;
+            saveState();
+            render();
+        }
+
+        // Edit player name
+        function updatePlayerName(playerNum, newName) {
+            const trimmed = newName.trim();
+            if (trimmed) {
+                state.players[playerNum].name = trimmed;
+                saveState();
+                render();
+            }
+        }
+
+        // Add Points (+1, +2, +5, +10, -5)
+        function addPoints(amount) {
+            const pNum = state.activePlayer;
+            state.players[pNum].score += amount;
+
+            // Push move to history
+            state.history.unshift({
+                player: pNum,
+                amount: amount,
+                playerName: state.players[pNum].name,
+                id: Date.now()
+            });
+
+            saveState();
+            render();
+        }
+
+        // Custom amount addition
+        function addCustomPoints() {
+            const input = document.getElementById('customInput');
+            const val = parseInt(input.value, 10);
+            if (!isNaN(val) && val !== 0) {
+                addPoints(val);
+                input.value = '';
+            }
+        }
+
+        // Undo Last Logged Move
+        function undoLastMove() {
+            if (state.history.length === 0) return;
+            const lastMove = state.history.shift();
+            state.players[lastMove.player].score -= lastMove.amount;
+            saveState();
+            render();
+        }
+
+        // Confirmation Modal Logic
+        function confirmReset() {
+            document.getElementById('modalOverlay').classList.remove('hidden');
+            document.getElementById('modalOverlay').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            document.getElementById('modalOverlay').classList.remove('flex');
+        }
+
+        function executeReset() {
+            state = {
+                activePlayer: 1,
+                players: {
+                    1: { name: state.players[1].name || 'Player 1', score: 0 },
+                    2: { name: state.players[2].name || 'Player 2', score: 0 }
+                },
+                history: []
+            };
+            saveState();
+            closeModal();
+            render();
+        }
+
+        // Render application state onto UI
+        function render() {
+            // Player 1 Render
+            document.getElementById('p1Name').value = state.players[1].name;
+            document.getElementById('p1Score').innerText = state.players[1].score;
+
+            // Player 2 Render
+            document.getElementById('p2Name').value = state.players[2].name;
+            document.getElementById('p2Score').innerText = state.players[2].score;
+
+            // Active Player Styling setup
+            const p1Card = document.getElementById('p1Card');
+            const p2Card = document.getElementById('p2Card');
+            const activeLabel = document.getElementById('activePlayerLabel');
+            const turnIndicator = document.getElementById('turnIndicator');
+
+            const activeName = state.players[state.activePlayer].name;
+            activeLabel.innerText = `Target: ${activeName}`;
+            turnIndicator.innerText = activeName;
+
+            if (state.activePlayer === 1) {
+                p1Card.className = "relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-amber-500 ring-2 ring-amber-500/20";
+                p2Card.className = "relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-slate-700 opacity-60";
+            } else {
+                p2Card.className = "relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-amber-500 ring-2 ring-amber-500/20";
+                p1Card.className = "relative bg-slate-800 rounded-2xl p-4 border-2 transition-all duration-200 cursor-pointer shadow-xl border-slate-700 opacity-60";
+            }
+
+            // Undo Button state
+            const undoBtn = document.getElementById('undoBtn');
+            undoBtn.disabled = state.history.length === 0;
+
+            // History Log Render
+            const historyList = document.getElementById('historyList');
+            if (state.history.length === 0) {
+                historyList.innerHTML = `<div class="text-center text-slate-500 text-xs py-4">No points logged yet</div>`;
+            } else {
+                historyList.innerHTML = state.history.map((item) => {
+                    const isPositive = item.amount >= 0;
+                    const amountColor = isPositive ? 'text-emerald-400' : 'text-rose-400';
+                    const sign = isPositive ? '+' : '';
+                    return `
+                        <div class="flex justify-between items-center bg-slate-900/60 p-2 rounded-lg border border-slate-700/40 text-xs">
+                            <span class="font-semibold text-slate-300">${escapeHtml(item.playerName)}</span>
+                            <span class="font-bold ${amountColor}">${sign}${item.amount} pts</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Utility: Sanitizer for plain rendering
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+    </script>
 </body>
 </html>
